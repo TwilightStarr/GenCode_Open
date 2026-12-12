@@ -38,6 +38,24 @@ android {
     // anahtarla imzalanmış zararlı bir APK güncelleme olarak kurulabilir. Günlük kullanım için gizli anahtarla
     // imzalı release APK'sı kullanılır (bkz. .github/workflows/android.yml).
 
+    // Release imzası: keystore ve şifreler yalnızca ortam değişkenlerinden okunur, repoda tutulmaz.
+    // CI bunları repo secret'larından geçici bir dosyaya çözer (bkz. .github/workflows/android.yml).
+    // GENCODE_KEYSTORE_FILE tanımlı değilse (ör. fork PR'ı ya da yerel derleme) release imzasız derlenir.
+    val releaseKeystore = providers.environmentVariable("GENCODE_KEYSTORE_FILE").orNull
+        ?.takeIf { it.isNotBlank() }
+        ?.let { file(it) }
+        ?.takeIf { it.isFile }
+    val releaseSigning = releaseKeystore?.let { storeFile ->
+        signingConfigs.create("release") {
+            this.storeFile = storeFile
+            storePassword = providers.environmentVariable("GENCODE_KEYSTORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("GENCODE_KEY_ALIAS").orNull
+            // keytool PKCS12 deposunda anahtar şifresi depo şifresiyle aynıdır; ayrıca verilmezse onu kullan.
+            keyPassword = providers.environmentVariable("GENCODE_KEY_PASSWORD").orNull?.takeIf { it.isNotEmpty() }
+                ?: storePassword
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -51,6 +69,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            releaseSigning?.let { signingConfig = it }
         }
     }
 

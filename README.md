@@ -294,7 +294,7 @@ yeni istekler eski token ile reddedilir.
 
 - `./gradlew :app:testDebugUnitTest` ile tüm birim testlerini çalıştırır, raporları `test-raporlari` artifact'ı olarak yükler.
 - `./gradlew :app:assembleDebug` ile debug APK'yı derler ve `gencode-debug-apk` artifact'ı olarak yükler (Actions sekmesi → ilgili çalıştırma → Artifacts). Debug APK yalnızca test içindir ve herkese açık bir sürüm olarak yayımlanmaz.
-- `./gradlew :app:assembleRelease` ile R8 ile küçültülmüş release derlemesi yapar. Repo secret'larında `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` tanımlıysa APK imzalanır ve `gencode-release-apk` artifact'ı olarak yüklenir; secret yoksa yalnızca derlemenin geçtiği sınanır.
+- `./gradlew :app:assembleRelease` ile R8 ile küçültülmüş release derlemesi yapar. Repo secret'larında `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` tanımlıysa (eski `ANDROID_` önekli adlar da olur) APK imzalanır, imzası `apksigner verify` ile doğrulanır ve `gencode-release-apk` artifact'ı olarak yüklenir; secret yoksa yalnızca derlemenin geçtiği sınanır. Gradle imza bilgisini yalnızca `GENCODE_KEYSTORE_FILE`, `GENCODE_KEYSTORE_PASSWORD`, `GENCODE_KEY_ALIAS`, `GENCODE_KEY_PASSWORD` ortam değişkenlerinden okur; keystore repoya konmaz.
 - `main`'e her push'ta imzalı release APK'yı `release-latest` ön sürümüne koyar (yalnızca secret'lar tanımlıysa). **Günlük kullanım için bu APK'yı kur.**
 - `v*` biçiminde bir etiket gönderildiğinde (ör. `git tag v0.1.0 && git push origin v0.1.0`) imzalı APK'yı GitHub Release'e ekler.
 

@@ -93,29 +93,50 @@ jobs:
           if-no-files-found: error
 
       # Release derlemesi (R8 küçültme açık). Şu repo secret'ları tanımlıysa imzalanır:
-      #   ANDROID_KEYSTORE_BASE64  (keystore dosyasının base64 hali)
-      #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+      #   KEYSTORE_BASE64   (keystore dosyasının base64 hali)
+      #   KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+      # Eski adlar (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) da kabul edilir.
       # Secret yoksa (ör. fork'tan gelen PR) imzasız derlenir: yalnızca R8 kurallarının derlendiği sınanır, yüklenmez.
+      # Keystore yalnızca RUNNER_TEMP'te geçici dosyaya çözülür ve adım sonunda silinir; şifreler loga yazılmaz
+      # (GitHub secret değerlerini zaten maskeler) ve komut satırına da verilmez, Gradle ortam değişkeninden okur.
       - name: Release APK (imzalı)
         id: release
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          GENCODE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GENCODE_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          GENCODE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "Keystore secret'ı yok; release imzasız derleniyor (yalnızca R8 doğrulaması, yüklenmeyecek)."
+          set -euo pipefail
+          # Yalnızca hangi secret'ın tanımlı olduğunu yazar, değerlerini değil.
+          for v in KEYSTORE_BASE64 GENCODE_KEYSTORE_PASSWORD GENCODE_KEY_ALIAS GENCODE_KEY_PASSWORD; do
+            if [ -n "${!v:-}" ]; then echo "$v: tanımlı"; else echo "$v: YOK"; fi
+          done
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::Keystore secret'ı yok; release imzasız derleniyor (yalnızca R8 doğrulaması, yüklenmeyecek)."
             ./gradlew :app:assembleRelease --stacktrace
             exit 0
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          ./gradlew :app:assembleRelease --stacktrace \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          rm -f "$RUNNER_TEMP/release.jks"
+          if [ -z "${GENCODE_KEYSTORE_PASSWORD:-}" ] || [ -z "${GENCODE_KEY_ALIAS:-}" ]; then
+            echo "::error::KEYSTORE_BASE64 tanımlı ama KEYSTORE_PASSWORD ya da KEY_ALIAS eksik."
+            exit 1
+          fi
+          export GENCODE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$GENCODE_KEYSTORE_FILE"' EXIT
+          # Termux'ta "base64" satır sonu ekleyebilir; boşlukları atarak çöz.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 --decode > "$GENCODE_KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease --stacktrace
+
+          APK=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -n 1 || true)
+          if [ -z "$APK" ]; then
+            echo "::error::İmzalı release APK bulunamadı:"
+            ls -la app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | grep -E "^Verified|^Signer #1 certificate (DN|SHA-256)" || true
+          "$APKSIGNER" verify "$APK"
+          echo "İmza doğrulandı: $APK"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
       - name: Release APK yükle
