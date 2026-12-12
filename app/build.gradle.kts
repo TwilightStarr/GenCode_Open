@@ -33,26 +33,20 @@ android {
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
     }
 
-    signingConfigs {
-        // Herkese açık, sabit debug anahtarı (gizli değil): CI her seferinde yeni anahtar üretmesin,
-        // yeni debug APK eskisinin üzerine (veri silinmeden) kurulabilsin.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
+    // Debug imzası: AGP'nin makineye özel varsayılan debug anahtarı (~/.android/debug.keystore).
+    // Repoda sabit, herkese açık bir debug anahtarı TUTULMAZ: onunla imzalı APK'yı günlük kullanan birine aynı
+    // anahtarla imzalanmış zararlı bir APK güncelleme olarak kurulabilir. Günlük kullanım için gizli anahtarla
+    // imzalı release APK'sı kullanılır (bkz. .github/workflows/android.yml).
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
-            // İskelet aşamasında kapalı; ilk kararlı sürümden önce açıp proguard-rules.pro'yu sına.
-            isMinifyEnabled = false
+            // R8: kod küçültme + karartma. Kurallar proguard-rules.pro'da; yeni bir kütüphane eklenince release'i sına.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

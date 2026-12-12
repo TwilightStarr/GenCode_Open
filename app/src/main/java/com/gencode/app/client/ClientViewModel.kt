@@ -240,7 +240,8 @@ class ClientViewModel(
     ) {
         val portNumber = port.trim().toIntOrNull() ?: -1
         val list = hosts.split(',', ' ', ';', '\n').map(String::trim).filter(String::isNotEmpty)
-        when (val r = PairingPayload.validate(name, list, portNumber, token)) {
+        // Elle girilen adresler kullanıcının bilinçli seçimidir: yerel ağ adresi yazdıysa oraya bağlanmak istiyordur.
+        when (val r = PairingPayload.validate(name, list, portNumber, token, allowLan = true)) {
             is PairingParseResult.Ok -> pair(r.payload, onSuccess, kind)
             is PairingParseResult.Invalid -> pairError.value = PairError.Invalid(r.reason)
             else -> pairError.value = PairError.Invalid(InvalidReason.FORMAT)

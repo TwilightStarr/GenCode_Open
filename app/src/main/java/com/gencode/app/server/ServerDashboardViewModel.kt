@@ -46,7 +46,11 @@ data class DashboardUi(
     val probe: DeviceProbe = DeviceProbe(),
     /** Eşleştirme QR'ında görünen cihaz adı. */
     val deviceName: String = "",
+    /** Yerel ağdan (şifresiz) bağlantıya izin veriliyor mu (varsayılan kapalı). */
+    val allowLan: Boolean = false,
 )
+
+private data class ServerPrefs(val port: Int, val autoStart: Boolean, val token: String?, val allowLan: Boolean)
 
 class ServerDashboardViewModel(private val app: GenCodeApplication) : ViewModel() {
 
@@ -55,15 +59,15 @@ class ServerDashboardViewModel(private val app: GenCodeApplication) : ViewModel(
     private val probe = MutableStateFlow(DeviceProbe())
     private val deviceName = DeviceName.get(app)
 
-    private val prefs = combine(repo.serverPort, repo.autoStartOnBoot, repo.serverToken) { port, auto, token ->
-        Triple(port, auto, token)
+    private val prefs = combine(repo.serverPort, repo.autoStartOnBoot, repo.serverToken, repo.allowLanAccess) { port, auto, token, lan ->
+        ServerPrefs(port, auto, token, lan)
     }
     private val runtime = combine(ServerRuntime.ktor, ServerRuntime.serviceActive, ServerRuntime.logs) { k, a, l ->
         Triple(k, a, l)
     }
 
-    val ui: StateFlow<DashboardUi> = combine(prefs, runtime, probe) { (port, auto, token), (k, active, logs), p ->
-        DashboardUi(port, auto, token, k, active, logs, p, deviceName)
+    val ui: StateFlow<DashboardUi> = combine(prefs, runtime, probe) { sp, (k, active, logs), p ->
+        DashboardUi(sp.port, sp.autoStart, sp.token, k, active, logs, p, deviceName, sp.allowLan)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUi())
 
     init {
@@ -116,6 +120,17 @@ class ServerDashboardViewModel(private val app: GenCodeApplication) : ViewModel(
 
     fun setAutoStart(enabled: Boolean) {
         viewModelScope.launch { repo.setAutoStartOnBoot(enabled) }
+    }
+
+    /** Yerel ağ (şifresiz) erişimini açar/kapatır. Çalışan sunucu bir sonraki istekten itibaren uygular. */
+    fun setAllowLan(enabled: Boolean) {
+        viewModelScope.launch {
+            repo.setAllowLanAccess(enabled)
+            ServerRuntime.log(
+                if (enabled) "Yerel ağ erişimi açıldı: token aynı Wi-Fi'deki herkese şifresiz gidebilir."
+                else "Yerel ağ erişimi kapatıldı: yalnızca Tailscale üzerinden bağlanılabilir.",
+            )
+        }
     }
 
     /**

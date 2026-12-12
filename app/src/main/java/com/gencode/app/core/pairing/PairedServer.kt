@@ -23,6 +23,11 @@ data class PairedServer(
     val pairedAtMillis: Long,
     /** Eski kayıtlarda alan yoktur; varsayılan Android sunucu. */
     val kind: DeviceKind = DeviceKind.ANDROID,
+    /**
+     * Token yerel ağ adreslerine (şifresiz) gönderilebilir mi. QR'da sunucu izin verdiyse ya da adresler elle
+     * girildiyse true. Eski kayıtlarda alan yoktur: false (yalnızca Tailscale ve diğer güvenli adresler).
+     */
+    val allowLan: Boolean = false,
 ) {
     /** Aynı tablet mi? Ad aynı ve adreslerden en az biri ortaksa evet (token yenilenince yeniden eşleşme eskisinin üstüne yazar). */
     fun isSameServer(payload: PairingPayload): Boolean =

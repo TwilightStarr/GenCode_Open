@@ -329,6 +329,7 @@ private fun FailureText(reason: ConnectionFailure) {
         ConnectionFailure.TABLET_UNREACHABLE -> R.string.client_err_tablet_unreachable to R.string.client_hint_tablet_unreachable
         ConnectionFailure.SERVER_DOWN -> R.string.client_err_server_down to R.string.client_hint_server_down
         ConnectionFailure.TOKEN_REJECTED -> R.string.client_err_token to null
+        ConnectionFailure.LAN_BLOCKED -> R.string.client_err_lan_blocked to R.string.client_hint_lan_blocked
     }
     Text(stringResource(title), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
     hint?.let {

@@ -52,6 +52,7 @@ class PairedServerRepository(
                 token = payload.token,
                 pairedAtMillis = clock(),
                 kind = kind ?: existing?.kind ?: DeviceKind.ANDROID,
+                allowLan = payload.lan,
             )
             val servers = if (existing != null) {
                 current.servers.map { if (it.id == existing.id) server else it }

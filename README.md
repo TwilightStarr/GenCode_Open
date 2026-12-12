@@ -293,11 +293,13 @@ yeni istekler eski token ile reddedilir.
 `.github/workflows/android.yml` her push ve pull request'te şunları yapar:
 
 - `./gradlew :app:testDebugUnitTest` ile tüm birim testlerini çalıştırır, raporları `test-raporlari` artifact'ı olarak yükler.
-- `./gradlew :app:assembleDebug` ile debug APK'yı derler ve `gencode-debug-apk` artifact'ı olarak yükler (Actions sekmesi → ilgili çalıştırma → Artifacts).
-- Repo secret'larında `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` tanımlıysa imzalı release APK da üretir.
-- `v*` biçiminde bir etiket gönderildiğinde (ör. `git tag v0.1.0 && git push origin v0.1.0`) APK'ları GitHub Release'e ekler.
+- `./gradlew :app:assembleDebug` ile debug APK'yı derler ve `gencode-debug-apk` artifact'ı olarak yükler (Actions sekmesi → ilgili çalıştırma → Artifacts). Debug APK yalnızca test içindir ve herkese açık bir sürüm olarak yayımlanmaz.
+- `./gradlew :app:assembleRelease` ile R8 ile küçültülmüş release derlemesi yapar. Repo secret'larında `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` tanımlıysa APK imzalanır ve `gencode-release-apk` artifact'ı olarak yüklenir; secret yoksa yalnızca derlemenin geçtiği sınanır.
+- `main`'e her push'ta imzalı release APK'yı `release-latest` ön sürümüne koyar (yalnızca secret'lar tanımlıysa). **Günlük kullanım için bu APK'yı kur.**
+- `v*` biçiminde bir etiket gönderildiğinde (ör. `git tag v0.1.0 && git push origin v0.1.0`) imzalı APK'yı GitHub Release'e ekler.
 
 ## Debug APK güncelleme ve uzaktan aç/kapa
 
-- **Debug APK üzerine kurulum:** Debug APK artık repodaki sabit `app/debug.keystore` ile imzalanır (herkese açık Android debug anahtarı, gizli değildir) ve `versionCode` CI çalıştırma numarasından gelir. Böylece her yeni debug APK bir öncekinin üzerine verileri silmeden kurulur. Daha önce rastgele anahtarla imzalanmış eski bir debug sürümü kuruluysa **yalnızca bir kez** kaldırıp yeniden kurman gerekir.
+- **Debug APK yalnızca test içindir:** Debug APK, derlendiği makinenin (CI'da her çalıştırmada yeni) Android debug anahtarıyla imzalanır. Eskiden repoda duran sabit `app/debug.keystore` kaldırıldı: herkese açık bir anahtarla imzalı APK'yı günlük kullanan birine, aynı anahtarla imzalanmış zararlı bir APK "güncelleme" olarak kurulup eşleşme token'ını ve diğer sırları okuyabilirdi. Günlük kullanım için gizli anahtarla imzalı release APK'sını (`release-latest`) kullan; debug sürümü (`com.gencode.app.debug`) ayrı bir uygulama olarak kurulur, release'e geçince yeniden eşleştirmen gerekir.
+- **Yerel ağ erişimi:** Sunucu varsayılan olarak yalnızca Tailscale ve aynı cihazdan gelen istekleri kabul eder ve QR'a yalnızca Tailscale adresini koyar; kumanda da token'ı yerel ağ adreslerine göndermez. Yerel ağ (Wi-Fi) trafiği şifresiz olduğundan token aynı ağdaki biri tarafından yakalanabilir. Gerekirse Sunucu ekranındaki "Yerel ağdan (Wi-Fi) bağlantıya izin ver" seçeneğini açıp yeniden eşleştir; yalnızca güvendiğin ağlarda kullan.
 - **Uzaktan durdur / başlat:** Kumanda → Sunucular ekranındaki "Sunucuyu uzaktan yönet" kartı tabletteki OpenCode'u ve izlemeyi durdurur / yeniden başlatır (`POST /api/power/stop`, `POST /api/power/start`, `GET /api/power`; Bearer token ister). API (Ktor) açık kalır ki tekrar başlatılabilsin. Tailscale'e dokunulmaz (Android başka bir uygulamanın VPN'ini kapatamaz). Kapalıyken OpenCode'a giden istekler otomatik başlatmayı tetiklemez, `server_stopped` hatası döner.

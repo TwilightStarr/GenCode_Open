@@ -120,6 +120,14 @@
     <string name="dash_port_invalid">Port %1$d–%2$d arasında olmalı.</string>
     <string name="dash_port_locked">Portu değiştirmek için sunucuyu durdur.</string>
     <string name="dash_autostart">Cihaz açılınca otomatik başlat</string>
+    <string name="dash_allow_lan">Yerel ağdan (Wi-Fi) bağlantıya izin ver</string>
+    <string name="dash_allow_lan_off">Kapalı (önerilen): kumanda yalnızca Tailscale üzerinden bağlanır. Tailscale trafiği şifreler.</string>
+    <string name="dash_allow_lan_on">AÇIK: yerel ağ trafiği şifresizdir. Aynı Wi-Fi\'deki biri (kafe, okul, otel) token\'ı yakalayıp bu cihazda komut çalıştırabilir. Yalnızca güvendiğin ev ağında kullan.</string>
+    <string name="dash_allow_lan_title">Yerel ağ erişimi açılsın mı?</string>
+    <string name="dash_allow_lan_body">Yerel ağda bağlantı şifrelenmez. Aynı Wi-Fi\'deki herkes erişim token\'ını görebilir ve bu cihazda terminal, dosya ve git işlemleri yapabilir. Yalnızca tamamen güvendiğin bir ağdaysan aç. Açtıktan sonra kumandanın yerel ağ adresini kullanabilmesi için yeniden eşleştirmen gerekir.</string>
+    <string name="dash_allow_lan_confirm">Riski anladım, aç</string>
+    <string name="dash_allow_lan_cancel">Vazgeç</string>
+    <string name="dash_lan_address_blocked">Yerel ağ adresi: yerel ağ erişimi kapalı olduğu için kullanılmıyor.</string>
     <string name="dash_battery_ok">Pil optimizasyonu: muaf ✓</string>
     <string name="dash_battery_bad">Pil optimizasyonu açık: Android sunucuyu arka planda kapatabilir.</string>
     <string name="dash_battery_action">Pil muafiyeti iste</string>
@@ -150,6 +158,7 @@
     <string name="pair_qr_desc">Eşleştirme QR kodu</string>
     <string name="pair_hosts_fmt">Adresler: %1$s · Port %2$d</string>
     <string name="pair_no_address">Eşleştirme için ağ adresi gerekli. Wi-Fi veya Tailscale bağlı mı?</string>
+    <string name="pair_no_tailscale_address">Eşleştirme için Tailscale adresi (100.x.x.x) gerekli. Tailscale\'i aç ve bağlan. Yerel ağ adresleri güvenlik nedeniyle QR\'a eklenmez.</string>
     <string name="pair_server_off">Sunucu kapalı: başlatana kadar kumanda bağlanamaz.</string>
     <string name="pair_token_renew">Token\'ı yenile</string>
     <string name="pair_renew_title">Token yenilensin mi?</string>
@@ -202,6 +211,8 @@
     <string name="client_err_tablet_unreachable">Sunucuya ulaşılamıyor.</string>
     <string name="client_hint_tablet_unreachable">Sunucu cihaz uykuda ya da kapalı olabilir veya onda Tailscale kopmuş olabilir. Sunucuyu uyandır ve Tailscale\'in bağlı olduğuna bak. Kalıcı çözüm: sunucuda Tailscale, Termux ve GenCode için pil tasarrufunu \"Kısıtlama yok\" yap ve otomatik başlatmayı aç.</string>
     <string name="client_err_server_down">Sunucu cihaz açık ama GenCode hizmeti çalışmıyor.</string>
+    <string name="client_err_lan_blocked">Sunucuya yalnızca yerel ağdan ulaşılabiliyor; güvenlik için bağlanılmadı.</string>
+    <string name="client_hint_lan_blocked">Yerel ağda bağlantı şifrelenmez ve erişim token\'ı açıkta gider. Her iki cihazda Tailscale\'i açıp bağlan. Yalnızca güvendiğin bir ağdaysan sunucuda yerel ağ erişimini açıp yeniden eşleştirebilirsin.</string>
     <string name="client_hint_server_down">Sunucuda GenCode uygulamasını açıp sunucuyu başlat. Sunucu açılınca buradan kendiliğinden bağlanılır.</string>
     <string name="client_state_reconnecting">Yeniden bağlanılıyor…</string>
     <string name="client_retry_in">%1$d sn sonra yeniden denenecek</string>

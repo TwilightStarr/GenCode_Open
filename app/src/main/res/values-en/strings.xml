@@ -120,6 +120,14 @@
     <string name="dash_port_invalid">Port must be between %1$d and %2$d.</string>
     <string name="dash_port_locked">Stop the server to change the port.</string>
     <string name="dash_autostart">Start automatically on boot</string>
+    <string name="dash_allow_lan">Allow connections from the local network (Wi-Fi)</string>
+    <string name="dash_allow_lan_off">Off (recommended): the remote connects only over Tailscale, which encrypts the traffic.</string>
+    <string name="dash_allow_lan_on">ON: local network traffic is not encrypted. Anyone on the same Wi-Fi (café, school, hotel) can capture the token and run commands on this device. Use only on a home network you trust.</string>
+    <string name="dash_allow_lan_title">Allow local network access?</string>
+    <string name="dash_allow_lan_body">Connections on the local network are not encrypted. Anyone on the same Wi-Fi can see the access token and use the terminal, files and git on this device. Turn this on only on a network you fully trust. After turning it on, pair again so the remote can use the local address.</string>
+    <string name="dash_allow_lan_confirm">I understand, turn on</string>
+    <string name="dash_allow_lan_cancel">Cancel</string>
+    <string name="dash_lan_address_blocked">Local network address: not used because local network access is off.</string>
     <string name="dash_battery_ok">Battery optimization: exempt ✓</string>
     <string name="dash_battery_bad">Battery optimization is on: Android may kill the server in the background.</string>
     <string name="dash_battery_action">Request battery exemption</string>
@@ -150,6 +158,7 @@
     <string name="pair_qr_desc">Pairing QR code</string>
     <string name="pair_hosts_fmt">Addresses: %1$s · Port %2$d</string>
     <string name="pair_no_address">A network address is needed for pairing. Are Wi-Fi or Tailscale connected?</string>
+    <string name="pair_no_tailscale_address">Pairing needs a Tailscale address (100.x.x.x). Turn Tailscale on and connect. Local network addresses are left out of the QR code for security.</string>
     <string name="pair_server_off">Server is off: the remote cannot connect until you start it.</string>
     <string name="pair_token_renew">Renew token</string>
     <string name="pair_renew_title">Renew the token?</string>
@@ -203,6 +212,8 @@
     <string name="client_hint_tablet_unreachable">The server device may be asleep or off, or Tailscale may have disconnected on it. Wake it and check Tailscale. Lasting fix: on the server set battery saver to \"No restrictions\" and enable autostart for Tailscale, Termux and GenCode.</string>
     <string name="client_err_server_down">The server device is on, but the GenCode service is not running.</string>
     <string name="client_hint_server_down">Open GenCode on the server and start it. It reconnects automatically once the server is up.</string>
+    <string name="client_err_lan_blocked">The server is reachable only on the local network; not connecting for security.</string>
+    <string name="client_hint_lan_blocked">Local network connections are not encrypted, so the access token would be sent in the clear. Turn on Tailscale on both devices. Only on a network you trust, you can enable local network access on the server and pair again.</string>
     <string name="client_state_reconnecting">Reconnecting…</string>
     <string name="client_retry_in">Retrying in %1$d s</string>
     <string name="power_state_crashed">OpenCode is not running (it stopped unexpectedly)</string>

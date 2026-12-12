@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Kumanda, sunucuya Tailscale IP'si (100.x.y.z) üzerinden düz HTTP ile bağlanır.
-  Trafik zaten Tailscale (WireGuard) tüneli içinde şifrelidir. Android, IP aralığı (CIDR) için
-  kural yazmaya izin vermediğinden cleartext genel olarak açıktır.
-  İleride bağlantı belirteci (token) eklenince bu ayar yeniden değerlendirilmeli.
+  Kumanda, sunucuya Tailscale IP'si (100.x.y.z) üzerinden düz HTTP ile bağlanır ve her istekte
+  bağlantı token'ını (Authorization: Bearer) gönderir. Trafik Tailscale (WireGuard) tüneli içinde şifrelidir.
+  Android, IP aralığı (CIDR) için kural yazmaya izin vermediğinden cleartext burada genel olarak açık kalmak
+  zorundadır; token'ın şifresiz bir ağa gitmemesi uygulama içinde sağlanır:
+    - Sunucu varsayılan olarak yalnızca Tailscale ve loopback'ten gelen istekleri kabul eder (NetworkPolicy).
+    - QR'a yerel ağ adresleri yalnızca sunucuda "yerel ağ erişimi" açıkça açıldıysa girer.
+    - Kumanda, eşleşme izin vermedikçe token'ı yerel ağ adreslerine göndermez (ConnectionManager.mayCarryToken).
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
