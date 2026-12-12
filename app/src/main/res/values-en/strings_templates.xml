@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Task templates. -->
+<resources>
+    <string name="templates_manage">Template</string>
+    <string name="templates_title">Task templates</string>
+    <string name="templates_help">Tapping a template merges it with the text in the input box. If the template contains %1$s, the input text goes there.</string>
+    <string name="templates_name">Template name</string>
+    <string name="templates_body">Instruction</string>
+    <string name="templates_invalid">A name (up to 40 characters) and an instruction are required.</string>
+    <string name="templates_add">Add</string>
+    <string name="templates_mine">My templates</string>
+    <string name="templates_delete">Delete</string>
+    <string name="templates_close">Close</string>
+</resources>

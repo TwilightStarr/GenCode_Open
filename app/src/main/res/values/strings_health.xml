@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sağlık ekranı ve kurulum sihirbazı. -->
+<resources>
+    <string name="health_open">Sağlık ve kurulum</string>
+    <string name="health_title">Sağlık ve kurulum</string>
+    <string name="health_back">Sohbete dön</string>
+    <string name="health_recheck">Yeniden kontrol et</string>
+    <string name="health_tab_status">Durum</string>
+    <string name="health_tab_wizard">Sihirbaz</string>
+    <string name="health_ok">Tamam</string>
+    <string name="health_warn">Eksik</string>
+    <string name="health_fail">Sorun var</string>
+    <string name="health_unknown">Bilinmiyor</string>
+    <string name="health_overall_ok">Her şey hazır. Ajanlar çalışmaya hazır.</string>
+    <string name="health_overall_warn">Çalışıyor ama eksikler var. Aşağıdan düzeltebilirsin.</string>
+    <string name="health_overall_fail">Bazı adımlar hazır değil. Sihirbaz sekmesi seni adım adım götürür.</string>
+    <string name="health_fix_restart">OpenCode\'u yeniden başlat</string>
+    <string name="health_fix_install_git">Git\'i kur</string>
+    <string name="health_fix_identity">Kimliği ayarla</string>
+    <string name="health_fix_models">Modeller\'e git</string>
+    <string name="health_fix_github">GitHub\'a bağlan</string>
+    <string name="health_fix_servers">Sunuculara git</string>
+    <string name="health_fix_generic">Düzelt</string>
+    <string name="health_step">Adım %1$d / %2$d</string>
+    <string name="health_prev">Geri</string>
+    <string name="health_next">İleri</string>
+    <string name="health_finish">Bitir</string>
+    <string name="health_install_git_title">Git kurulsun mu?</string>
+    <string name="health_install_git_body">Sunucudaki Ubuntu\'ya apt ile git kurulacak. İnternet hızına göre birkaç dakika sürebilir.</string>
+    <string name="health_install">Kur</string>
+    <string name="health_cancel">Vazgeç</string>
+    <string name="health_identity_title">Git kimliği</string>
+    <string name="health_identity_help">Commit\'lerde görünecek ad ve e-posta. GitHub hesabındaki e-postayı kullanırsan commit\'ler hesabına bağlanır.</string>
+    <string name="health_identity_name">Ad</string>
+    <string name="health_identity_email">E-posta</string>
+    <string name="health_save">Kaydet</string>
+</resources>

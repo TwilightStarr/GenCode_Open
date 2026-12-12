@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Health screen and setup wizard. -->
+<resources>
+    <string name="health_open">Health and setup</string>
+    <string name="health_title">Health and setup</string>
+    <string name="health_back">Back to chat</string>
+    <string name="health_recheck">Check again</string>
+    <string name="health_tab_status">Status</string>
+    <string name="health_tab_wizard">Wizard</string>
+    <string name="health_ok">OK</string>
+    <string name="health_warn">Incomplete</string>
+    <string name="health_fail">Problem</string>
+    <string name="health_unknown">Unknown</string>
+    <string name="health_overall_ok">Everything is ready. Agents can work.</string>
+    <string name="health_overall_warn">Working, but some things are missing. You can fix them below.</string>
+    <string name="health_overall_fail">Some steps are not ready. The Wizard tab walks you through them.</string>
+    <string name="health_fix_restart">Restart OpenCode</string>
+    <string name="health_fix_install_git">Install Git</string>
+    <string name="health_fix_identity">Set identity</string>
+    <string name="health_fix_models">Go to Models</string>
+    <string name="health_fix_github">Connect GitHub</string>
+    <string name="health_fix_servers">Go to servers</string>
+    <string name="health_fix_generic">Fix</string>
+    <string name="health_step">Step %1$d / %2$d</string>
+    <string name="health_prev">Back</string>
+    <string name="health_next">Next</string>
+    <string name="health_finish">Finish</string>
+    <string name="health_install_git_title">Install Git?</string>
+    <string name="health_install_git_body">Git will be installed with apt in the server\'s Ubuntu. This can take a few minutes.</string>
+    <string name="health_install">Install</string>
+    <string name="health_cancel">Cancel</string>
+    <string name="health_identity_title">Git identity</string>
+    <string name="health_identity_help">Name and e-mail shown on commits. Use your GitHub e-mail to link commits to your account.</string>
+    <string name="health_identity_name">Name</string>
+    <string name="health_identity_email">E-mail</string>
+    <string name="health_save">Save</string>
+</resources>

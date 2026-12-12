@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent jobs: checkpoint, job summary card, approve / roll back. -->
+<resources>
+    <string name="jobs_result">%1$s</string>
+    <string name="jobs_err">Could not complete: %1$s</string>
+    <string name="job_running">Agent is working</string>
+    <string name="job_done">Job finished</string>
+    <string name="job_failed">Job failed</string>
+    <string name="job_aborted">Job stopped</string>
+    <string name="job_approved">Approved</string>
+    <string name="job_rolled_back">Rolled back</string>
+    <string name="job_pending">Awaiting decision</string>
+    <string name="job_checkpoint_ok">Checkpoint saved · you can roll back with one tap</string>
+    <string name="job_checkpoint_missing">No checkpoint: %1$s</string>
+    <string name="job_files">%1$d files · +%2$d −%3$d</string>
+    <string name="job_no_files">No files changed</string>
+    <string name="job_tests_passed">Tests passed</string>
+    <string name="job_tests_failed">Tests failed</string>
+    <string name="job_tests_none">No tests run</string>
+    <string name="job_tokens">%1$s tokens</string>
+    <string name="job_duration_s">%1$d s</string>
+    <string name="job_duration_m">%1$d min %2$02d s</string>
+    <string name="job_show_diff">View diff</string>
+    <string name="job_approve">Approve</string>
+    <string name="job_rollback">Roll back</string>
+    <string name="job_undo_rollback">Undo roll back</string>
+    <string name="job_rollback_title">Roll back this job?</string>
+    <string name="job_rollback_body">The project returns to its state before this job: files the agent changed, deleted or added and commits it made are reverted. The current state is saved first, so you can return to it from the job history.</string>
+    <string name="job_rollback_later">Changes from %1$d later jobs in this project will be rolled back too.</string>
+    <string name="job_cancel">Cancel</string>
+    <string name="job_history">Job history and roll back</string>
+    <string name="job_history_empty">No jobs in this session yet. A checkpoint is saved automatically before every prompt.</string>
+    <string name="job_history_help">Every prompt is a job. Before it starts, a checkpoint is saved in the project\'s git repository without touching your branch or files.</string>
+    <string name="job_close">Close</string>
+</resources>

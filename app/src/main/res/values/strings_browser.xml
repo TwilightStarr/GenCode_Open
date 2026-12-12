@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_close">Kapat</string>
+    <string name="browser_back">Geri</string>
+    <string name="browser_reload">Yenile</string>
+    <string name="browser_more">Diğer</string>
+    <string name="browser_open_external">Dış tarayıcıda aç</string>
+    <string name="browser_copy_link">Bağlantıyı kopyala</string>
+    <string name="browser_sign_out">Oturumları kapat (hesap değiştir)</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="usage_title">Spend and quota</string>
+    <string name="usage_period_quota">Since last reset</string>
+    <string name="usage_period_week">7 days</string>
+    <string name="usage_period_all">All</string>
+    <string name="usage_totals">%1$s tokens · %2$d sessions</string>
+    <string name="usage_empty">No spend in this period.</string>
+    <string name="usage_unknown_model">Sessions with unknown model</string>
+    <string name="usage_quota_exhausted">Quota exhausted</string>
+    <string name="usage_quota_exhausted_until">Quota exhausted · reopens %1$s</string>
+    <string name="usage_quota_active">In use now</string>
+    <string name="usage_quota_ready">Queued, available</string>
+    <string name="usage_note">Approximate: totals of OpenCode sessions; a session that switched models counts under its last model.</string>
+    <string name="usage_note_truncated">Approximate: only the last 500 sessions were counted.</string>
+</resources>

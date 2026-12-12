@@ -1,0 +1,71 @@
+GenCode — üçüncü taraf kaynak notları
+
+Bu projedeki bazı dosyalar aşağıdaki Apache License 2.0 kapsamındaki projelerden
+uyarlanmıştır. Uyarlanan dosyalarda özgün telif başlığı ve kaynak yorumu korunmuştur.
+
+1) android/compose-samples — Jetchat  (Copyright The Android Open Source Project, Apache-2.0)
+   - (Eskiden ui/theme/Color.kt ve Theme.kt Jetchat'ten uyarlanmıştı; AMOLED tasarımıyla birlikte
+     bu dosyalar baştan yazıldı ve Jetchat kodu içermez. Bkz. docs/TASARIM_PLANI.md.)
+   - gradle/libs.versions.toml: AGP, Kotlin, Compose BOM, Navigation, Coroutines, Serialization,
+     OkHttp ve SDK sürümleri
+   - app/build.gradle.kts: yapı (compose + serialization eklentileri, JDK 17, packaging excludes)
+   - gradle.properties, gradlew, gradlew.bat
+
+2) android/nowinandroid  (Copyright The Android Open Source Project, Apache-2.0)
+   - gradle/wrapper/*: Gradle 9.7.1 wrapper
+   - gradle/libs.versions.toml: [versions]/[libraries]/[plugins] düzeni
+
+3) chrisbanes/haze  (Copyright Christopher Banes and the Haze project contributors, Apache-2.0)
+   - Kütüphane olarak Gradle ile Maven Central'dan çekilir (dev.chrisbanes.haze:haze, haze-blur).
+   - app/src/main/java/com/gencode/app/ui/components/Glass.kt: hazeSource/hazeBlur kullanımı ve
+     HazeBlurStyle (bulanıklık + ton) kurgusu Haze README'si ve HazeMaterials ön ayarlarından uyarlanmıştır.
+
+Lisans metni: https://www.apache.org/licenses/LICENSE-2.0
+
+Not: Jetchat'in ASSETS_LICENSE kapsamındaki varlıkları (yazı tipleri, görseller) bu projeye
+KOPYALANMADI.
+
+SUNUCU modu / Termux köprüsü:
+- RUN_COMMAND intent extra adları ve sonuç anahtarları termux/termux-app deposundan (GPLv3)
+  `TermuxConstants.java` dosyasından OKUNARAK alınmıştır; Termux kodu kopyalanmamıştır, yalnızca
+  belgelenmiş genel intent arayüzü kullanılır.
+- proot-distro komut sözdizimi termux/proot-distro README'sine, `opencode serve` bayrakları
+  (--hostname, --port, --cors) ve OPENCODE_PASSWORD davranışı OpenCode deposuna dayanır.
+
+Sunucu servisi / Ktor API:
+- Bearer kimlik doğrulama kurulumu (`install(Authentication) { bearer(...) }`) ktorio/ktor-samples
+  (Apache-2.0) `httpbin` örneğinden uyarlanmıştır; token karşılaştırması sabit zamanlıdır.
+- Ön plan servisi deseni (bildirim kanalı, `startForeground` + servis türü, servis/arayüz arası
+  StateFlow paylaşımı) android/platform-samples (Apache-2.0) `GATTServerSampleService` örneğinden
+  uyarlanmıştır; servis türü `specialUse` olarak değiştirilmiştir.
+
+OpenCode proxy katmanı (`server/proxy/`, `core/api/`):
+- OpenCode uç adları, istek/yanıt şemaları, Basic auth (`opencode:<OPENCODE_PASSWORD>`) ve SSE çerçeve biçimi
+  OpenCode deposundaki (MIT) `packages/protocol/openapi.json` ve `packages/server/src/{auth,event-feed}.ts`
+  dosyalarından OKUNARAK alınmıştır; OpenCode kodu kopyalanmamıştır.
+- SSE yazımı (`id:`/`event:`/`data:` çerçevesi, `SharedFlow` ile dağıtım) ktorio/ktor-samples (Apache-2.0)
+  `sse` örneğinden, istek iletme yaklaşımı `reverse-proxy` örneğinden uyarlanmıştır.
+
+server/files/: MaterialFiles (zhanghai, GPL-3.0) yalnızca "hangi dosya işlemleri gerekir" referansı olarak incelendi; kod kopyalanmadı.
+Multipart yükleme akışı ktor-samples/youkube Upload.kt örneğinden (Apache-2.0) uyarlanmıştır.
+
+QR eşleştirme: ZXing (github.com/zxing/zxing, `core`) ve ZXing Android Embedded
+(github.com/journeyapps/zxing-android-embedded) — Apache License 2.0. Kütüphaneler Gradle ile Maven'dan çekilir (libs.versions.toml).
+
+KUMANDA / Dosyalar ekranı (client/files/):
+- Arayüz akışı (yol çubuğu, çoklu seçim, pano ile taşı/kopyala, çöp görünümü) için MaterialFiles (zhanghai, GPL-3.0)
+  yalnızca FİKİR referansı olarak incelendi; kod kopyalanmadı. Liste/seçim kalıpları android/compose-samples (Apache-2.0)
+  yaklaşımını izler.
+- FileIcons.kt: klasör/dosya/kes/kopyala/yapıştır vb. simge yol verileri Material Symbols/Icons (Apache-2.0) 24dp simgelerindendir.
+
+KUMANDA / Modeller ekranı ve SUNUCU / sağlayıcı geçişi (client/models/, server/models/):
+- Sürükle-bırak sıralama: Calvin-LL/Reorderable (github.com/Calvin-LL/Reorderable, `sh.calvin.reorderable:reorderable`)
+  — Apache License 2.0. Kütüphane Gradle ile Maven'dan çekilir; kodu kopyalanmadı, README'deki LazyColumn kullanım
+  örneği (rememberReorderableLazyListState + ReorderableItem + draggableHandle) izlendi.
+- OpenCode model seçimi (`POST /api/session/{id}/model`, `GET /api/model`, `GET /api/provider`) ve hata biçimi
+  (`Session.StructuredError`: type/message/status/retryAfterMs) OpenCode deposundaki (MIT) `packages/protocol/openapi.json`
+  dosyasından; hata türleri (`provider.rate-limit`, `provider.quota`, `provider.free-limit` ...) ve yeniden deneme
+  kuralları `packages/core/src/session/to-session-error.ts` ve `packages/core/src/model-retry.ts` dosyalarından OKUNARAK
+  alınmıştır; OpenCode kodu kopyalanmamıştır. Sağlayıcı/model yapılandırması için resmi dokümanın `providers`, `models`
+  ve `config` bölümleri esas alınmıştır.
+

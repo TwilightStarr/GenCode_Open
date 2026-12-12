@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hazır görev şablonları. -->
+<resources>
+    <string name="templates_manage">Şablon</string>
+    <string name="templates_title">Görev şablonları</string>
+    <string name="templates_help">Şablona dokununca yazı kutusundaki metinle birleşir. Metinde %1$s yazarsan kutudaki metin oraya konur.</string>
+    <string name="templates_name">Şablon adı</string>
+    <string name="templates_body">Talimat</string>
+    <string name="templates_invalid">Ad (en fazla 40 karakter) ve talimat gerekli.</string>
+    <string name="templates_add">Ekle</string>
+    <string name="templates_mine">Şablonlarım</string>
+    <string name="templates_delete">Sil</string>
+    <string name="templates_close">Kapat</string>
+</resources>

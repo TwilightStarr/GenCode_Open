@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ajan işleri: kontrol noktası, iş özeti kartı, onay / geri alma. -->
+<resources>
+    <string name="jobs_result">%1$s</string>
+    <string name="jobs_err">İşlem yapılamadı: %1$s</string>
+    <string name="job_running">Ajan çalışıyor</string>
+    <string name="job_done">İş bitti</string>
+    <string name="job_failed">İş hata verdi</string>
+    <string name="job_aborted">İş durduruldu</string>
+    <string name="job_approved">Onaylandı</string>
+    <string name="job_rolled_back">Geri alındı</string>
+    <string name="job_pending">Karar bekliyor</string>
+    <string name="job_checkpoint_ok">Kontrol noktası alındı · istersen tek dokunuşla geri alabilirsin</string>
+    <string name="job_checkpoint_missing">Kontrol noktası yok: %1$s</string>
+    <string name="job_files">%1$d dosya · +%2$d −%3$d</string>
+    <string name="job_no_files">Dosya değişmedi</string>
+    <string name="job_tests_passed">Testler geçti</string>
+    <string name="job_tests_failed">Testler kaldı</string>
+    <string name="job_tests_none">Test çalıştırılmadı</string>
+    <string name="job_tokens">%1$s token</string>
+    <string name="job_duration_s">%1$d sn</string>
+    <string name="job_duration_m">%1$d dk %2$02d sn</string>
+    <string name="job_show_diff">Farkı gör</string>
+    <string name="job_approve">Onayla</string>
+    <string name="job_rollback">Geri al</string>
+    <string name="job_undo_rollback">Geri almayı geri al</string>
+    <string name="job_rollback_title">Bu işi geri al?</string>
+    <string name="job_rollback_body">Proje bu işten önceki haline dönecek: ajanın değiştirdiği, sildiği ve eklediği dosyalar ile açtığı commit\'ler geri alınır. Önce şimdiki hal kaydedilir, istersen iş geçmişinden geri dönebilirsin.</string>
+    <string name="job_rollback_later">Bu projede bu işten sonra yapılan %1$d işin değişiklikleri de geri alınacak.</string>
+    <string name="job_cancel">Vazgeç</string>
+    <string name="job_history">İş geçmişi ve geri alma</string>
+    <string name="job_history_empty">Bu oturumda henüz iş yok. Her yönergeden önce otomatik kontrol noktası alınır.</string>
+    <string name="job_history_help">Her yönerge bir iştir. İşten önce projenin git deposunda otomatik kontrol noktası alınır; dalına ve dosyalarına dokunulmaz.</string>
+    <string name="job_close">Kapat</string>
+</resources>

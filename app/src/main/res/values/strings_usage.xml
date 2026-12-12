@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="usage_title">Harcama ve kota</string>
+    <string name="usage_period_quota">Son sıfırlamadan beri</string>
+    <string name="usage_period_week">7 gün</string>
+    <string name="usage_period_all">Tümü</string>
+    <string name="usage_totals">%1$s token · %2$d oturum</string>
+    <string name="usage_empty">Bu dönemde harcama yok.</string>
+    <string name="usage_unknown_model">Modeli bilinmeyen oturumlar</string>
+    <string name="usage_quota_exhausted">Kota dolu</string>
+    <string name="usage_quota_exhausted_until">Kota dolu · %1$s açılır</string>
+    <string name="usage_quota_active">Şu an kullanılıyor</string>
+    <string name="usage_quota_ready">Sırada, kullanılabilir</string>
+    <string name="usage_note">Yaklaşık: oturumların OpenCode\'daki toplamlarıdır; model değiştiren oturum son modeline yazılır.</string>
+    <string name="usage_note_truncated">Yaklaşık: yalnızca son 500 oturum sayıldı.</string>
+</resources>
