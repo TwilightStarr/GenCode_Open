@@ -1,6 +1,11 @@
-# GenCode CI: birim testleri + debug APK (her push / PR'da),
-# imzalı release APK (yalnızca keystore secret'ları tanımlıysa) ve
-# "v*" etiketlerinde APK'ların GitHub Release'e eklenmesi.
+# GenCode CI: birim testleri + debug APK (her push / PR'da, yalnızca iş akışı çıktısı olarak),
+# release derlemesi (R8 ile küçültülmüş; keystore secret'ları tanımlıysa imzalı),
+# main'e her push'ta imzalı release APK'nın "release-latest" ön sürümüne konması ve
+# "v*" etiketlerinde imzalı APK'nın GitHub Release'e eklenmesi.
+#
+# Güvenlik: debug APK herkese açık bir sürüm olarak YAYIMLANMAZ. Debug anahtarı gizli değildir; onunla imzalı
+# bir APK'yı günlük kullanan birine, aynı anahtarla imzalanmış zararlı bir APK "güncelleme" olarak kurulabilir.
+# Günlük kullanım için yalnızca gizli anahtarla imzalanmış release APK'sı dağıtılır.
 name: Android CI
 
 on:
@@ -25,7 +30,9 @@ jobs:
   build:
     name: Test ve APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    outputs:
+      release_built: ${{ steps.release.outputs.built }}
     steps:
       - uses: actions/checkout@v5
 
@@ -85,9 +92,10 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      # İmzalı release APK: yalnızca şu repo secret'ları tanımlıysa çalışır:
+      # Release derlemesi (R8 küçültme açık). Şu repo secret'ları tanımlıysa imzalanır:
       #   ANDROID_KEYSTORE_BASE64  (keystore dosyasının base64 hali)
       #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+      # Secret yoksa (ör. fork'tan gelen PR) imzasız derlenir: yalnızca R8 kurallarının derlendiği sınanır, yüklenmez.
       - name: Release APK (imzalı)
         id: release
         env:
@@ -97,7 +105,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "Keystore secret'ı yok; imzalı release APK atlanıyor."
+            echo "Keystore secret'ı yok; release imzasız derleniyor (yalnızca R8 doğrulaması, yüklenmeyecek)."
+            ./gradlew :app:assembleRelease --stacktrace
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
@@ -119,17 +128,17 @@ jobs:
 
   github-release:
     name: GitHub Release'e ekle
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.release_built == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      # Yalnızca imzalı release APK eklenir; debug APK herkese açık sürüme konmaz.
       - uses: actions/download-artifact@v5
         with:
-          pattern: gencode-*-apk
+          name: gencode-release-apk
           path: apk
-          merge-multiple: true
 
       - name: Release oluştur ve APK'ları ekle
         env:
@@ -140,37 +149,38 @@ jobs:
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
           gh release upload "$TAG" apk/*.apk --repo "$GITHUB_REPOSITORY" --clobber
 
-  # main'e her push'ta debug APK'yı sabit "debug-latest" ön sürümüne koyar
-  # (eski sürüm ve etiketi silinip son commit'e yeniden oluşturulur).
-  debug-release:
-    name: Debug APK'yı Release'e koy
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  # main'e her push'ta GİZLİ anahtarla imzalı release APK'yı sabit "release-latest" ön sürümüne koyar
+  # (eski sürüm ve etiketi silinip son commit'e yeniden oluşturulur). Keystore secret'ları yoksa çalışmaz.
+  # Debug APK burada bilerek yayımlanmaz (bkz. dosyanın başındaki not).
+  release-latest:
+    name: İmzalı APK'yı Release'e koy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.release_built == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
-      group: debug-release
+      group: release-latest
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: gencode-debug-apk
+          name: gencode-release-apk
           path: apk
 
-      - name: debug-latest ön sürümünü güncelle
+      - name: release-latest ön sürümünü güncelle
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: debug-latest
+          TAG: release-latest
         run: |
           set -e
           APK=$(ls apk/*.apk | head -n 1)
-          cp "$APK" gencode-debug.apk
+          cp "$APK" gencode.apk
           SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" gencode-debug.apk \
+          gh release create "$TAG" gencode.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "Debug APK (son main: $SHORT)" \
-            --notes "main dalının son commit'inden ($SHORT, CI #$GITHUB_RUN_NUMBER) otomatik derlenen debug APK. İndir: gencode-debug.apk"
+            --title "İmzalı APK (son main: $SHORT)" \
+            --notes "main dalının son commit'inden ($SHORT, CI #$GITHUB_RUN_NUMBER) otomatik derlenen, gizli anahtarla imzalı release APK. İndir: gencode.apk"

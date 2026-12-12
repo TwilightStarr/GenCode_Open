@@ -1,7 +1,10 @@
 package com.gencode.app.server.api
 
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.hooks.ResponseSent
 import io.ktor.server.application.install
@@ -27,6 +30,7 @@ import io.ktor.server.websocket.WebSockets
 import com.gencode.app.server.proxy.ProxyDeps
 import com.gencode.app.server.proxy.proxyRoutes
 import io.ktor.server.plugins.origin
+import com.gencode.app.server.net.NetworkPolicy
 import java.security.MessageDigest
 import kotlinx.serialization.json.Json
 
@@ -59,6 +63,11 @@ class ApiDeps(
     val terminal: TerminalDeps? = null,
     /** Sağlık ekranı / kurulum sihirbazı (`/api/health...`). Null ise bu uçlar yoktur. */
     val health: com.gencode.app.server.health.HealthService? = null,
+    /**
+     * Yerel ağdan (Wi-Fi, şifresiz) gelen isteklere izin verilsin mi? Her istekte okunur.
+     * Kapalıyken yalnızca Tailscale ve loopback üzerinden gelen istekler kabul edilir (bkz. [NetworkPolicy]).
+     */
+    val lanAllowed: () -> Boolean = { false },
 ) {
     init {
         require(token.isNotEmpty()) { "Token boş olamaz" }
@@ -74,6 +83,15 @@ class ApiDeps(
  * uyarlanmıştır (orada her token kabul ediliyordu; burada sabit zamanlı karşılaştırma yapılır).
  */
 fun Application.gencodeModule(deps: ApiDeps) {
+    // Her şeyden önce: yerel ağ kapalıyken Tailscale/loopback dışından gelen istekleri (token'a bakmadan) reddet.
+    intercept(ApplicationCallPipeline.Setup) {
+        val local = call.request.local
+        if (!NetworkPolicy.allows(local.localAddress, local.remoteAddress, deps.lanAllowed())) {
+            deps.log("${local.remoteAddress} ${call.request.httpMethod.value} ${call.request.path()} → 403 (yerel ağ erişimi kapalı)")
+            call.respond(HttpStatusCode.Forbidden)
+            finish()
+        }
+    }
     install(ContentNegotiation) {
         json(Json { encodeDefaults = true; explicitNulls = true })
     }
@@ -87,7 +105,13 @@ fun Application.gencodeModule(deps: ApiDeps) {
         bearer(AUTH_BEARER) {
             realm = "GenCode"
             authenticate { credential ->
-                if (tokensEqual(credential.token, deps.tokenProvider())) UserIdPrincipal("gencode-client") else null
+                if (tokensEqual(credential.token, deps.tokenProvider())) {
+                    UserIdPrincipal("gencode-client")
+                } else {
+                    // Token'ın kendisi asla loglanmaz; yalnızca kaynak adres ve yol.
+                    deps.log("Geçersiz token denemesi: ${request.origin.remoteHost} ${request.httpMethod.value} ${request.path()}")
+                    null
+                }
             }
         }
     }

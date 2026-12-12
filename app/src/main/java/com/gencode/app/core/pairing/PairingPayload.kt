@@ -10,9 +10,11 @@ import kotlinx.serialization.json.jsonObject
  * Tablet → telefon eşleştirme bilgisi (QR kodun içeriği).
  *
  * JSON biçimi (sürüm 1):
- * `{"v":1,"name":"<cihaz adı>","hosts":["100.x.x.x","192.168.x.x"],"port":8080,"token":"<token>"}`
+ * `{"v":1,"name":"<cihaz adı>","hosts":["100.x.x.x"],"port":8080,"token":"<token>","lan":false}`
  *
  * `hosts` sıralıdır: Tailscale IP'si (varsa) ilk sıradadır; kumanda sırayla dener.
+ * `lan` true ise sunucu yerel ağ (şifresiz) bağlantısına izin vermiştir; false (ya da alan yoksa) kumanda
+ * token'ı yerel ağ adreslerine göndermez. Alan isteğe bağlıdır, eski QR'lar ve eski kumandalar uyumludur.
  */
 @Serializable
 data class PairingPayload(
@@ -21,6 +23,7 @@ data class PairingPayload(
     val hosts: List<String>,
     val port: Int,
     val token: String,
+    val lan: Boolean = false,
 ) {
     fun toJson(): String = json.encodeToString(this)
 
@@ -36,7 +39,13 @@ data class PairingPayload(
         private val HOST_REGEX = Regex("^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
         /** Elle girişte de aynı doğrulama kullanılsın diye açık bırakıldı. */
-        fun validate(name: String, hosts: List<String>, port: Int, token: String): PairingParseResult {
+        fun validate(
+            name: String,
+            hosts: List<String>,
+            port: Int,
+            token: String,
+            allowLan: Boolean = false,
+        ): PairingParseResult {
             val cleanHosts = hosts.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             if (cleanHosts.isEmpty() || cleanHosts.size > MAX_HOSTS) return PairingParseResult.Invalid(InvalidReason.HOSTS)
             if (cleanHosts.any { !HOST_REGEX.matches(it) }) return PairingParseResult.Invalid(InvalidReason.HOST_FORMAT)
@@ -46,7 +55,7 @@ data class PairingPayload(
                 return PairingParseResult.Invalid(InvalidReason.TOKEN)
             }
             val cleanName = name.trim().take(80).ifEmpty { DEFAULT_NAME }
-            return PairingParseResult.Ok(PairingPayload(VERSION, cleanName, cleanHosts, port, cleanToken))
+            return PairingParseResult.Ok(PairingPayload(VERSION, cleanName, cleanHosts, port, cleanToken, allowLan))
         }
 
         /** QR'dan okunan ham metni çözer. GenCode'a ait olmayan her şey [PairingParseResult.NotGenCode] olur. */
@@ -65,7 +74,7 @@ data class PairingPayload(
                 return PairingParseResult.Invalid(InvalidReason.FORMAT)
             }
             if (decoded.v != VERSION) return PairingParseResult.UnsupportedVersion(decoded.v)
-            return validate(decoded.name, decoded.hosts, decoded.port, decoded.token)
+            return validate(decoded.name, decoded.hosts, decoded.port, decoded.token, decoded.lan)
         }
     }
 }

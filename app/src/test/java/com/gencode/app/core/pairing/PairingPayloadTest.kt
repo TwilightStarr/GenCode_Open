@@ -9,7 +9,7 @@ class PairingPayloadTest {
 
     @Test fun jsonHasSpecFieldsInOrder() {
         val p = PairingPayload(name = "Tablet", hosts = listOf("100.64.0.5", "192.168.1.20"), port = 8080, token = "abc")
-        assertEquals("""{"v":1,"name":"Tablet","hosts":["100.64.0.5","192.168.1.20"],"port":8080,"token":"abc"}""", p.toJson())
+        assertEquals("""{"v":1,"name":"Tablet","hosts":["100.64.0.5","192.168.1.20"],"port":8080,"token":"abc","lan":false}""", p.toJson())
     }
 
     @Test fun roundTrip() {

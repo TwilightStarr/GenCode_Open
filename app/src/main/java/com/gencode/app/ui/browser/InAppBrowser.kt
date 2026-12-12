@@ -219,6 +219,9 @@ private fun InAppBrowserDialog(controller: InAppBrowserController, startUrl: Str
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.setSupportMultipleWindows(false)
+                            // Yerel dosya / içerik sağlayıcı erişimi kapalı (Android 11 öncesinde allowFileAccess varsayılan açıktır).
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
                             CookieManager.getInstance().setAcceptCookie(true)
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

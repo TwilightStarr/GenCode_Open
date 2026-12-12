@@ -57,7 +57,7 @@ fun PairingCard(ui: DashboardUi, onRegenerateToken: () -> Unit) {
     var confirmRenew by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
-    val payload = buildPairingPayload(ui.deviceName, ui.probe.addresses, ui.port, ui.token)
+    val payload = buildPairingPayload(ui.deviceName, ui.probe.addresses, ui.port, ui.token, allowLan = ui.allowLan)
     val content = payload?.toJson()
 
     SecureWindowWhile(showQr)
@@ -82,7 +82,7 @@ fun PairingCard(ui: DashboardUi, onRegenerateToken: () -> Unit) {
             }
             if (payload == null && ui.token != null) {
                 Text(
-                    stringResource(R.string.pair_no_address),
+                    stringResource(if (ui.allowLan) R.string.pair_no_address else R.string.pair_no_tailscale_address),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

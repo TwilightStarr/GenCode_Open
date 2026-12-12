@@ -168,6 +168,9 @@ class GenCodeServerService : Service() {
         // Dosya API'si: kökler ayarlardan canlı okunur (düzenleyince yeniden başlatma gerekmez).
         val rootsState = MutableStateFlow(repo.fileRoots.first())
         launch { repo.fileRoots.collect { rootsState.value = it } }
+        // Yerel ağ erişimi: ayardan canlı okunur (açıp kapatınca yeniden başlatma gerekmez).
+        val lanState = MutableStateFlow(repo.allowLanAccess.first())
+        launch { repo.allowLanAccess.collect { lanState.value = it } }
         val fileDeps = FileDeps(
             service = FileService(PathGuard(roots = { rootsState.value })),
             storageAccessGranted = { StorageAccess.isGranted(applicationContext) },
@@ -191,6 +194,7 @@ class GenCodeServerService : Service() {
             git = com.gencode.app.server.git.GitDeps(
                 com.gencode.app.server.git.GitService(com.gencode.app.server.git.TermuxGitRunner(bridge)),
             ),
+            lanAllowed = { lanState.value },
             health = com.gencode.app.server.health.HealthService(
                 snapshot = info::snapshot,
                 models = { openCodeProxy.deps.gateway.listModels() },
@@ -236,7 +240,10 @@ class GenCodeServerService : Service() {
                 }
             } else {
                 ServerRuntime.setKtor(KtorState.Running(port))
-                ServerRuntime.log("Ktor 0.0.0.0:$port üzerinde dinliyor.")
+                ServerRuntime.log(
+                    if (lanState.value) "Ktor 0.0.0.0:$port üzerinde dinliyor (yerel ağ erişimi AÇIK, şifresiz)."
+                    else "Ktor port $port üzerinde dinliyor; yalnızca Tailscale ve bu cihazdan gelen istekler kabul ediliyor.",
+                )
             }
         } catch (e: CancellationException) {
             throw e

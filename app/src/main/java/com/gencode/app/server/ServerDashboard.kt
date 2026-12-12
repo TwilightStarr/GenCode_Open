@@ -19,12 +19,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,6 +154,13 @@ private fun AddressCard(ui: DashboardUi) {
                             fontWeight = if (a.isTailscale) FontWeight.Bold else FontWeight.Normal,
                         )
                     }
+                    if (!a.isTailscale && !ui.allowLan) {
+                        Text(
+                            stringResource(R.string.dash_lan_address_blocked),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (a.isTailscale) {
                         SelectionContainer {
                             Text(
@@ -182,6 +191,7 @@ private fun AddressCard(ui: DashboardUi) {
 private fun OptionsCard(ui: DashboardUi, vm: ServerDashboardViewModel, context: Context) {
     var portText by rememberSaveable(ui.port) { mutableStateOf(ui.port.toString()) }
     var portError by remember { mutableStateOf(false) }
+    var confirmLan by rememberSaveable { mutableStateOf(false) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
 
     GenCard(Modifier.fillMaxWidth()) {
@@ -224,6 +234,19 @@ private fun OptionsCard(ui: DashboardUi, vm: ServerDashboardViewModel, context: 
                 Switch(checked = ui.autoStart, onCheckedChange = vm::setAutoStart)
             }
 
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.dash_allow_lan), Modifier.weight(1f))
+                Switch(
+                    checked = ui.allowLan,
+                    onCheckedChange = { enabled -> if (enabled) confirmLan = true else vm.setAllowLan(false) },
+                )
+            }
+            Text(
+                stringResource(if (ui.allowLan) R.string.dash_allow_lan_on else R.string.dash_allow_lan_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (ui.allowLan) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             if (ui.probe.batteryExempt) {
                 Text(stringResource(R.string.dash_battery_ok), style = MaterialTheme.typography.bodySmall)
             } else {
@@ -250,6 +273,22 @@ private fun OptionsCard(ui: DashboardUi, vm: ServerDashboardViewModel, context: 
                 }
             }
         }
+    }
+
+    if (confirmLan) {
+        AlertDialog(
+            onDismissRequest = { confirmLan = false },
+            title = { Text(stringResource(R.string.dash_allow_lan_title)) },
+            text = { Text(stringResource(R.string.dash_allow_lan_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmLan = false; vm.setAllowLan(true) }) {
+                    Text(stringResource(R.string.dash_allow_lan_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLan = false }) { Text(stringResource(R.string.dash_allow_lan_cancel)) }
+            },
+        )
     }
 }
 

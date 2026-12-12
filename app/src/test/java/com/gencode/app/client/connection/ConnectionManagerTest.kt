@@ -34,8 +34,11 @@ private class FakeProbe(
             else -> HealthResult.UNREACHABLE
         }
     }
-    override suspend fun status(host: String, port: Int, token: String) =
-        if (down) StatusResult(TokenStatus.ERROR) else StatusResult(tokens[host] ?: TokenStatus.VALID, openCodeRunning)
+    val statusCalls = mutableListOf<String>()
+    override suspend fun status(host: String, port: Int, token: String): StatusResult {
+        statusCalls += host
+        return if (down) StatusResult(TokenStatus.ERROR) else StatusResult(tokens[host] ?: TokenStatus.VALID, openCodeRunning)
+    }
 }
 
 private class FakePhone(var online: Boolean = true, var tailscale: Boolean = true) : PhoneNetwork {
@@ -57,13 +60,42 @@ class ConnectionManagerTest {
         ConnectionManager(PairedServerRepository(storage, box, Dispatchers.Unconfined), probe, phone)
 
     private fun server(vararg hosts: String) = PairedServer("id", "Tablet", hosts.toList(), 8080, "tok", 0)
+    private fun lanServer(vararg hosts: String) = server(*hosts).copy(allowLan = true)
 
     @Test fun usesFirstWorkingHostInOrder() = runBlocking {
         val probe = FakeProbe(healthy = setOf("192.168.1.20", "10.0.0.9"))
-        val r = manager(probe).connect(server("100.64.0.1", "192.168.1.20", "10.0.0.9"))
+        val r = manager(probe).connect(lanServer("100.64.0.1", "192.168.1.20", "10.0.0.9"))
         assertEquals("192.168.1.20", (r as ConnectionState.Connected).host)
         assertEquals(listOf("100.64.0.1", "192.168.1.20"), probe.healthCalls) // üçüncüye hiç sıra gelmedi
         assertEquals("http://192.168.1.20:8080", r.baseUrl)
+    }
+
+    @Test fun tokenIsNeverSentToLanHostUnlessAllowed() = runBlocking {
+        val probe = FakeProbe(healthy = setOf("192.168.1.20"))
+        val r = manager(probe).connect(server("100.64.0.1", "192.168.1.20"))
+        assertEquals(ConnectionState.Failed("id", ConnectionFailure.LAN_BLOCKED), r)
+        assertTrue(probe.statusCalls.isEmpty()) // token hiçbir adrese gitmedi
+    }
+
+    @Test fun tailscaleHostIsUsedEvenWhenLanBlocked() = runBlocking {
+        val probe = FakeProbe(healthy = setOf("100.64.0.1", "192.168.1.20"))
+        val r = manager(probe).connect(server("100.64.0.1", "192.168.1.20"))
+        assertEquals("100.64.0.1", (r as ConnectionState.Connected).host)
+        assertEquals(listOf("100.64.0.1"), probe.statusCalls)
+    }
+
+    @Test fun lanHostDetection() {
+        assertTrue(ConnectionManager.isLanHost("192.168.1.20"))
+        assertTrue(ConnectionManager.isLanHost("10.0.0.9"))
+        assertTrue(ConnectionManager.isLanHost("172.16.0.1"))
+        assertTrue(ConnectionManager.isLanHost("8.8.8.8"))
+        assertTrue(ConnectionManager.isLanHost("tablet.local"))
+        assertTrue(ConnectionManager.isLanHost("fe80::1"))
+        assertFalse(ConnectionManager.isLanHost("100.64.0.1"))
+        assertFalse(ConnectionManager.isLanHost("tablet.tail1234.ts.net"))
+        assertFalse(ConnectionManager.isLanHost("fd7a:115c:a1e0::1"))
+        assertFalse(ConnectionManager.isLanHost("127.0.0.1"))
+        assertFalse(ConnectionManager.isLanHost("a.example"))
     }
 
     @Test fun noHostAnswersMeansTabletUnreachable() = runBlocking {

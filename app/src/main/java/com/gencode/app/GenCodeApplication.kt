@@ -21,8 +21,13 @@ import kotlinx.coroutines.runBlocking
 
 class GenCodeApplication : Application() {
 
-    /** Uygulama genelinde tek DataStore örneği üzerinden çalışan ayar deposu. */
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
+    /**
+     * Uygulama genelinde tek DataStore örneği üzerinden çalışan ayar deposu. Sunucu sırları (token, OpenCode
+     * parolası) Android Keystore anahtarıyla şifreli saklanır; eski düz kayıtlar ilk okumada taşınır.
+     */
+    val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository(settingsDataStore, KeystoreSecretBox(alias = "gencode_server_secrets_v1"))
+    }
 
     /**
      * OpenCode'un sabit parolası (ilk erişimde üretilip DataStore'a yazılır). Köprü yapılandırması değişmez

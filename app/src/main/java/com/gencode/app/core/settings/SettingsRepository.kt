@@ -10,15 +10,27 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gencode.app.core.model.AppMode
+import com.gencode.app.core.pairing.SecretBox
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Context başına tek DataStore örneği (dosya: datastore/gencode_settings.preferences_pb). */
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "gencode_settings")
 
-class SettingsRepository(private val dataStore: DataStore<Preferences>) {
+/**
+ * @param secretBox Sunucu sırlarını (token, OpenCode parolası) şifrelemek için. Uygulamada Android Keystore;
+ *   null ise sırlar düz metin saklanır (yalnızca testler için).
+ */
+class SettingsRepository(
+    private val dataStore: DataStore<Preferences>,
+    secretBox: SecretBox? = null,
+) {
+
+    private val tokenSecret = SecretPrefs(secretBox, KEY_SERVER_TOKEN, KEY_SERVER_TOKEN_ENC)
+    private val openCodeSecret = SecretPrefs(secretBox, KEY_OPENCODE_PASSWORD, KEY_OPENCODE_PASSWORD_ENC)
 
     /** Kayıtlı mod; hiç seçilmediyse null. */
     val appMode: Flow<AppMode?> = dataStore.data
@@ -71,8 +83,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     /** Cihaz açılınca sunucuyu otomatik başlat (varsayılan kapalı). */
     val autoStartOnBoot: Flow<Boolean> = safeData.map { it[KEY_AUTO_START] ?: false }
 
-    /** Kayıtlı erişim belirteci; ilk üretimden önce null. */
-    val serverToken: Flow<String?> = safeData.map { it[KEY_SERVER_TOKEN]?.takeIf(String::isNotEmpty) }
+    /** Kayıtlı erişim belirteci; ilk üretimden önce null. Keystore ile şifreli saklanır. */
+    val serverToken: Flow<String?> = safeData.map { tokenSecret.read(it) }.distinctUntilChanged()
+
+    /**
+     * Yerel ağdan (Wi-Fi) bağlantıya izin ver (varsayılan kapalı). Yerel ağ trafiği şifresiz olduğundan token
+     * aynı ağdaki biri tarafından yakalanabilir; kapalıyken sunucu yalnızca Tailscale ve loopback'ten gelen
+     * istekleri kabul eder ve QR'a yerel ağ adresleri girmez.
+     */
+    val allowLanAccess: Flow<Boolean> = safeData.map { it[KEY_ALLOW_LAN] ?: false }
+
+    suspend fun setAllowLanAccess(enabled: Boolean) {
+        dataStore.edit { it[KEY_ALLOW_LAN] = enabled }
+    }
 
     /**
      * Dosya API'sinin erişebileceği kök klasörler (her biri ayrı satır olarak saklanır).
@@ -103,10 +126,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * (İki çağrı yarışsa bile DataStore yazmaları sıraladığı için tek belirteç oluşur.)
      */
     suspend fun getOrCreateServerToken(): String {
-        val prefs = dataStore.edit { p ->
-            if (p[KEY_SERVER_TOKEN].isNullOrEmpty()) p[KEY_SERVER_TOKEN] = TokenGenerator.generate()
-        }
-        return checkNotNull(prefs[KEY_SERVER_TOKEN])
+        var token: String? = null
+        dataStore.edit { p -> token = tokenSecret.ensure(p, TokenGenerator::generate) }
+        return checkNotNull(token)
     }
 
     /**
@@ -115,16 +137,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * Bu parola kumandaya verilmez: kumanda yalnızca GenCode token'ını bilir.
      */
     suspend fun getOrCreateOpenCodePassword(): String {
-        val prefs = dataStore.edit { p ->
-            if (p[KEY_OPENCODE_PASSWORD].isNullOrEmpty()) p[KEY_OPENCODE_PASSWORD] = TokenGenerator.generate()
-        }
-        return checkNotNull(prefs[KEY_OPENCODE_PASSWORD])
+        var password: String? = null
+        dataStore.edit { p -> password = openCodeSecret.ensure(p, TokenGenerator::generate) }
+        return checkNotNull(password)
     }
 
     /** Yeni belirteç üretir; eskisi anında geçersiz olur (bağlı kumandalar yeniden eşleşmeli). */
     suspend fun regenerateServerToken(): String {
         val fresh = TokenGenerator.generate()
-        dataStore.edit { it[KEY_SERVER_TOKEN] = fresh }
+        dataStore.edit { tokenSecret.write(it, fresh) }
         return fresh
     }
 
@@ -153,6 +174,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val KEY_SERVER_TOKEN = stringPreferencesKey("server_token")
         private val KEY_FILE_ROOTS = stringPreferencesKey("file_roots")
         private val KEY_OPENCODE_PASSWORD = stringPreferencesKey("opencode_password")
+
+        /** Şifreli (Keystore AES-GCM, Base64) kopyalar; düz anahtarlar yalnızca eski sürümden taşıma için okunur. */
+        private val KEY_SERVER_TOKEN_ENC = stringPreferencesKey("server_token_enc")
+        private val KEY_OPENCODE_PASSWORD_ENC = stringPreferencesKey("opencode_password_enc")
+        private val KEY_ALLOW_LAN = booleanPreferencesKey("server_allow_lan")
         private val KEY_ANIMATIONS = booleanPreferencesKey("ui_animations")
         private val KEY_GLASS = booleanPreferencesKey("ui_glass")
         private val KEY_THEME = stringPreferencesKey("ui_theme")

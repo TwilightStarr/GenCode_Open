@@ -89,6 +89,12 @@ enum class ConnectionFailure {
 
     /** Sunucu yanıt verdi ama token'ı reddetti: token yenilenmiş, yeniden eşleşmek gerekir. */
     TOKEN_REJECTED,
+
+    /**
+     * Sunucuya yalnızca yerel ağ (Wi-Fi) adresinden ulaşılabildi; trafik orada şifresiz olduğu için token
+     * gönderilmedi. Tailscale açılmalı ya da sunucuda yerel ağ erişimi açılıp yeniden eşleşilmeli.
+     */
+    LAN_BLOCKED,
 }
 
 sealed interface ConnectionState {
@@ -116,6 +122,10 @@ data class RemoteStatus(val openCodeRunning: Boolean, val paused: Boolean)
  * ilk adres kullanılır. Sonra token `/status` ile doğrulanır: reddedilirse diğer adresleri denemenin anlamı
  * yoktur (aynı sunucu), doğrudan [ConnectionFailure.TOKEN_REJECTED] döner. Hiçbir adres yanıt vermezse
  * hatanın nedeni ([ConnectionFailure]) ağ ayrıntılarından ve telefonun ağ durumundan çıkarılır.
+ *
+ * Güvenlik: bağlantı düz HTTP'dir ve her istekte token gider. Tailscale tüneli trafiği şifreler, yerel ağ
+ * şifrelemez. Bu yüzden eşleşme yerel ağa açıkça izin vermediyse ([PairedServer.allowLan]) token yerel ağ
+ * adreslerine hiç gönderilmez (bkz. [mayCarryToken]).
  */
 class ConnectionManager(
     val repository: PairedServerRepository,
@@ -198,12 +208,15 @@ class ConnectionManager(
 
     private suspend fun tryHosts(server: PairedServer): ConnectionState {
         var refused = false
+        var lanOnly = false
         for (host in server.hosts) {
             when (probe.health(host, server.port)) {
                 HealthResult.OK -> Unit
                 HealthResult.REFUSED -> { refused = true; continue }
                 HealthResult.UNREACHABLE, HealthResult.ERROR -> continue
             }
+            // /health token istemez; token yalnızca güvenli adreslere gider.
+            if (!mayCarryToken(server, host)) { lanOnly = true; continue }
             val s = probe.status(host, server.port, server.token)
             when (s.token) {
                 TokenStatus.VALID -> {
@@ -214,10 +227,11 @@ class ConnectionManager(
                 TokenStatus.ERROR -> Unit // bu adres tuhaf davrandı; sıradakini dene
             }
         }
-        return ConnectionState.Failed(server.id, diagnose(server, refused))
+        return ConnectionState.Failed(server.id, diagnose(server, refused, lanOnly))
     }
 
-    private fun diagnose(server: PairedServer, refused: Boolean): ConnectionFailure = when {
+    private fun diagnose(server: PairedServer, refused: Boolean, lanOnly: Boolean): ConnectionFailure = when {
+        lanOnly -> ConnectionFailure.LAN_BLOCKED
         refused -> ConnectionFailure.SERVER_DOWN
         !phone.isOnline() -> ConnectionFailure.NO_NETWORK
         server.hosts.any(::isTailscaleHost) && !phone.hasTailscale() -> ConnectionFailure.PHONE_TAILSCALE_OFF
@@ -225,6 +239,33 @@ class ConnectionManager(
     }
 
     companion object {
+        /**
+         * Bu sunucunun token'ı [host]'a gönderilebilir mi? Yerel ağa izin verilmişse her adres; değilse yerel ağ
+         * adresleri ([isLanHost]) hariç hepsi (Tailscale, loopback ve IP olmayan diğer adlar, ör. MagicDNS kısa adı).
+         */
+        fun mayCarryToken(server: PairedServer, host: String): Boolean = server.allowLan || !isLanHost(host)
+
+        /**
+         * Trafiğin şifresiz gideceği yerel / Tailscale dışı adres mi: Tailscale ve loopback dışındaki her IP literal'i
+         * (192.168.x.x, 10.x.x.x, genel IP'ler…), IPv6 yerel adresleri ve `.local`, `.lan`, `.home`, `.internal` adları.
+         */
+        fun isLanHost(host: String): Boolean {
+            val h = host.trim().lowercase().removePrefix("[").removeSuffix("]").removeSuffix(".")
+            if (isTailscaleHost(h)) return false
+            if (h == "localhost" || h.startsWith("127.") || h == "::1") return false
+            if (LAN_SUFFIXES.any { h.endsWith(it) }) return true
+            if (isIpv4Literal(h)) return true
+            if (':' in h) return true // Tailscale dışı IPv6 literal'i
+            return false
+        }
+
+        private val LAN_SUFFIXES = listOf(".local", ".lan", ".home", ".internal", ".home.arpa")
+
+        private fun isIpv4Literal(h: String): Boolean {
+            val parts = h.split('.')
+            return parts.size == 4 && parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all(Char::isDigit) }
+        }
+
         /** Tailscale adresi mi: 100.64.0.0/10 (CGNAT), fd7a:115c:a1e0::/48 ya da MagicDNS (*.ts.net). */
         fun isTailscaleHost(host: String): Boolean {
             val h = host.trim().lowercase().removePrefix("[").removeSuffix("]")

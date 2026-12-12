@@ -86,6 +86,7 @@ class HealthViewModel(
         ConnectionFailure.TABLET_UNREACHABLE -> "Sunucuya ulaşılamıyor: tablet uykuda ya da Tailscale kopmuş olabilir."
         ConnectionFailure.SERVER_DOWN -> "Tabletteki GenCode sunucusu yanıt vermiyor."
         ConnectionFailure.TOKEN_REJECTED -> "Sunucu token'ı reddetti; yeniden eşleştir."
+        ConnectionFailure.LAN_BLOCKED -> "Sunucuya yalnızca yerel ağdan ulaşılabiliyor; token şifresiz gideceği için bağlanılmadı. Tailscale'i aç."
     }
 
     private suspend fun serverChecks(): List<HealthCheck> {
